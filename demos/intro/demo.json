@@ -12,19 +12,53 @@
       "say": "This is DemoBuilder. [[sub]]It turns a short script into a narrated demo video, in one HTML file, [[fit]]shaped for phones, computers, or both.",
       "kicker": "A Claude plugin",
       "title": "DemoBuilder",
-      "subtitle": {"text": "A short script in. A narrated demo video out, in one HTML file.", "at": "sub"},
-      "chips": [{"text": "Phone", "at": "fit"}, {"text": "Computer", "at": "fit+0.5"}, {"text": "Or both", "at": "fit+1.0"}]
+      "subtitle": {
+        "text": "A short script in. A narrated demo video out, in one HTML file.",
+        "at": "sub"
+      },
+      "chips": [
+        {
+          "text": "Phone",
+          "at": "fit"
+        },
+        {
+          "text": "Computer",
+          "at": "fit+0.5"
+        },
+        {
+          "text": "Or both",
+          "at": "fit+1.0"
+        }
+      ]
     },
     {
       "type": "terminal",
       "title": "my-app — zsh",
       "say": "Ask Claude for a demo. [[run]]It writes the scenes, records the voices, [[out]]and packs one sealed page: [[seal]]only its own player runs, and it cannot call out.",
       "steps": [
-        {"at": "start", "type": "claude \"Use demo-builder to make a one-minute demo\"", "cps": 45},
-        {"out": "⏺ Wrote demos/intro/demo.json: 8 scenes, 163 words", "class": "hi"},
-        {"at": "run", "type": "demo.py build demos/intro", "cps": 40},
-        {"at": "out", "out": "dist/intro.html  (0.7 MB, 1280x720, 8 scenes, 163 words, 58.4s)\n  pace: normal 2.7, brisk 3.6, quick 6.1 words a second\n  voice: gemini Kore, 27 new clips; word timings: estimated from pauses"},
-        {"at": "seal", "out": "  sealed: runs only its own player script, no network", "class": "ok"}
+        {
+          "at": "start",
+          "type": "claude \"Use demo-builder to make a one-minute demo\"",
+          "cps": 45
+        },
+        {
+          "out": "⏺ Wrote demos/intro/demo.json: 8 scenes, 163 words",
+          "class": "hi"
+        },
+        {
+          "at": "run",
+          "type": "demo.py build demos/intro",
+          "cps": 40
+        },
+        {
+          "at": "out",
+          "out": "dist/intro.html  (0.7 MB, 1280x720, 8 scenes, 163 words, 58.4s)\n  pace: normal 2.7, brisk 3.6, quick 6.1 words a second\n  voice: gemini Kore, 27 new clips; word timings: estimated from pauses"
+        },
+        {
+          "at": "seal",
+          "out": "  sealed: runs only its own player script, no network",
+          "class": "ok"
+        }
       ]
     },
     {
@@ -33,16 +67,41 @@
       "title": "Demo Studio",
       "url": "demostudio.app/intro",
       "say": "It can mock up apps, built or only proposed: [[web]]a studio for refining demos, in a browser, [[win]]on Windows, [[mac]]and on a Mac.",
-      "sidebar": ["1  Title", "2  Terminal", "3  App window", "4  Screenshot", "5  Voice"],
+      "sidebar": [
+        "1  Title",
+        "2  Terminal",
+        "3  App window",
+        "4  Screenshot",
+        "5  Voice"
+      ],
       "active": 2,
-      "toolbar": ["Add scene", "Preview"],
+      "toolbar": [
+        "Add scene",
+        "Preview"
+      ],
       "html": "<div class='db-h'>Scene 3 · Narration</div><div class='db-muted'>Type a line, then record a take.</div><div class='db-row'><div class='db-input' id='line' data-placeholder='What should the voice say?'></div><span class='db-btn primary' id='rec'>Record take</span></div><div class='db-card db-hidden' id='take'><span class='db-badge'>Take 1</span>&nbsp; 4.2 s · your voice</div>",
       "steps": [
-        {"at": "web", "click": "#line"},
-        {"type": "#line", "text": "Meet DemoBuilder.", "cps": 18},
-        {"click": "#rec", "show": "#take"},
-        {"at": "win", "os": "windows"},
-        {"at": "mac", "os": "mac"}
+        {
+          "at": "web",
+          "click": "#line"
+        },
+        {
+          "type": "#line",
+          "text": "Meet DemoBuilder.",
+          "cps": 18
+        },
+        {
+          "click": "#rec",
+          "show": "#take"
+        },
+        {
+          "at": "win",
+          "os": "windows"
+        },
+        {
+          "at": "mac",
+          "os": "mac"
+        }
       ]
     },
     {
@@ -50,24 +109,73 @@
       "src": "shots/app.png",
       "say": "Or show real screenshots, [[hl]]highlighted and [[zoom]]zoomed.",
       "steps": [
-        {"at": "hl", "highlight": [1702, 336, 230, 80], "label": "Record take"},
-        {"at": "zoom", "zoom": [400, 388, 840, 220], "highlight": [428, 456, 460, 76], "label": "The new take"}
+        {
+          "at": "hl",
+          "highlight": [
+            1702,
+            336,
+            230,
+            80
+          ],
+          "label": "Record take"
+        },
+        {
+          "at": "zoom",
+          "zoom": [
+            400,
+            388,
+            840,
+            220
+          ],
+          "highlight": [
+            428,
+            456,
+            460,
+            76
+          ],
+          "label": "The new take"
+        }
       ]
     },
     {
       "type": "slide",
       "say": [
         "The pace is chosen at recording. [[n]]This is normal.",
-        {"text": "[[b]]This is brisk.", "pace": "brisk"},
-        {"text": "[[q]]And this is quick.", "pace": "quick"},
+        {
+          "text": "[[b]]This is brisk.",
+          "pace": "brisk"
+        },
+        {
+          "text": "[[q]]And this is quick.",
+          "pace": "quick"
+        },
         "[[s]]Any speed keeps its pitch, [[script]]and the script below follows each word."
       ],
       "kicker": "Voice",
       "title": "Pick a pace, then any speed",
-      "chips": [{"text": "Normal", "at": "n"}, {"text": "Brisk", "at": "b"}, {"text": "Quick", "at": "q"}],
+      "chips": [
+        {
+          "text": "Normal",
+          "at": "n"
+        },
+        {
+          "text": "Brisk",
+          "at": "b"
+        },
+        {
+          "text": "Quick",
+          "at": "q"
+        }
+      ],
       "bullets": [
-        {"text": "Speed from 0.25× to 3×, pitch kept steady", "at": "s"},
-        {"text": "The script lights up each word as it is spoken", "at": "script"}
+        {
+          "text": "Speed from 0.25× to 3×, pitch kept steady",
+          "at": "s"
+        },
+        {
+          "text": "The script lights up each word as it is spoken",
+          "at": "script"
+        }
       ]
     },
     {
@@ -78,10 +186,25 @@
       "kicker": "Voice providers",
       "title": "Swap the voice",
       "bullets": [
-        {"text": "Gemini, the default", "note": "about 1–3¢ a minute · delivery steered in plain words"},
-        {"text": "OpenAI", "note": "about the same price · steered by instructions", "at": "sw"},
-        {"text": "ElevenLabs", "note": "4–8¢ a minute · premium voices, can clone your own", "at": "el"},
-        {"text": "On-device", "note": "free and private · plainer", "at": "dev"}
+        {
+          "text": "Gemini, the default",
+          "note": "about 1–3¢ a minute · delivery steered in plain words"
+        },
+        {
+          "text": "OpenAI",
+          "note": "about the same price · steered by instructions",
+          "at": "sw"
+        },
+        {
+          "text": "ElevenLabs",
+          "note": "4–8¢ a minute · premium voices, can clone your own",
+          "at": "el"
+        },
+        {
+          "text": "On-device",
+          "note": "free and private · plainer",
+          "at": "dev"
+        }
       ]
     },
     {
@@ -91,17 +214,31 @@
       "kicker": "Just the beginning",
       "title": "Take it further",
       "bullets": [
-        {"text": "Hand the draft to an app for refinement", "at": "app"},
-        {"text": "Record your own voice for each take", "at": "rec"},
-        {"text": "Word highlighting re-syncs to your timing", "at": "sync"}
+        {
+          "text": "Hand the draft to an app for refinement",
+          "at": "app"
+        },
+        {
+          "text": "Record your own voice for each take",
+          "at": "rec"
+        },
+        {
+          "text": "Word highlighting re-syncs to your timing",
+          "at": "sync"
+        }
       ]
     },
     {
       "type": "slide",
-      "say": "To start, [[p]]give Claude this prompt.",
-      "kicker": "Get started",
-      "title": "Start with a prompt",
-      "code": {"at": "p", "label": "Paste into Claude Code", "text": "Use the demo-builder skill to make a one-minute demo video of this project: a title slide, a terminal run of the main command, a mock-up of the key screen, and a closing slide. Show me the script before you record the voices."}
+      "say": "To build your own, [[p]]give Claude this prompt.",
+      "kicker": "Build your own",
+      "title": "Start from this prompt",
+      "code": {
+        "at": "p",
+        "label": "Paste into Claude Code",
+        "text": "Build me a tool that turns a short script into a narrated demo video, packed into one self-contained HTML file. Scenes: slides, a terminal that replays real commands and their output, mock-ups of Mac, Windows and browser apps with a pointer that clicks and types, and screenshots with highlight and zoom. Record each line with a text-to-speech voice (Gemini by default, but swappable) at a pace I choose, and time every visual to the voice. The player needs play, scrub, speed from 0.25× to 3× with the pitch kept, and the script shown below the video with the spoken word highlighted. Seal the page so only its own script runs and nothing loads from the network. Then use it to make a one-minute demo of itself."
+      },
+      "class": "small"
     }
   ]
 }
