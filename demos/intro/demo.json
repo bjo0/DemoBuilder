@@ -21,9 +21,9 @@
       "say": "Ask Claude for a demo. [[run]]It writes the scenes, records the voices, [[out]]and packs one sealed page: [[seal]]only its own player runs, and it cannot call out.",
       "steps": [
         {"at": "start", "type": "claude \"Use demo-builder to make a one-minute demo\"", "cps": 45},
-        {"out": "⏺ Wrote demos/intro/demo.json: 8 scenes, 152 words", "class": "hi"},
+        {"out": "⏺ Wrote demos/intro/demo.json: 8 scenes, 163 words", "class": "hi"},
         {"at": "run", "type": "demo.py build demos/intro", "cps": 40},
-        {"at": "out", "out": "dist/intro.html  (1.6 MB, 1280x720, 8 scenes, 152 words)\n  normal   59.3s  voice 1.00x\n  brisk    46.5s  voice 1.30x\n  quick    39.6s  voice 1.55x"},
+        {"at": "out", "out": "dist/intro.html  (0.7 MB, 1280x720, 8 scenes, 163 words, 58.4s)\n  pace: normal 2.7, brisk 3.6, quick 6.1 words a second\n  voice: gemini Kore, 27 new clips; word timings: estimated from pauses"},
         {"at": "seal", "out": "  sealed: runs only its own player script, no network", "class": "ok"}
       ]
     },
@@ -56,10 +56,15 @@
     },
     {
       "type": "slide",
-      "say": "Each line has three paces, [[s]]any speed keeps its pitch, [[script]]and the script below follows each word.",
+      "say": [
+        "The pace is chosen at recording. [[n]]This is normal.",
+        {"text": "[[b]]This is brisk.", "pace": "brisk"},
+        {"text": "[[q]]And this is quick.", "pace": "quick"},
+        "[[s]]Any speed keeps its pitch, [[script]]and the script below follows each word."
+      ],
       "kicker": "Voice",
-      "title": "Three paces, any speed",
-      "chips": [{"text": "Normal", "at": 0.05}, {"text": "Brisk", "at": 0.12}, {"text": "Quick", "at": 0.19}],
+      "title": "Pick a pace, then any speed",
+      "chips": [{"text": "Normal", "at": "n"}, {"text": "Brisk", "at": "b"}, {"text": "Quick", "at": "q"}],
       "bullets": [
         {"text": "Speed from 0.25× to 3×, pitch kept steady", "at": "s"},
         {"text": "The script lights up each word as it is spoken", "at": "script"}
@@ -68,6 +73,7 @@
     {
       "type": "slide",
       "class": "tight",
+      "pace": "brisk",
       "say": "Gemini speaks for a penny or two a minute. [[sw]]Swap in OpenAI for about the same, [[el]]premium ElevenLabs voices for several times more, [[dev]]or a free on-device voice.",
       "kicker": "Voice providers",
       "title": "Swap the voice",
@@ -80,7 +86,8 @@
     },
     {
       "type": "slide",
-      "say": "This is only the beginning. [[app]]Hand the draft to an app, [[rec]]record your own voice, [[sync]]and the highlighting still keeps time.",
+      "pace": "brisk",
+      "say": "This is just the start. [[app]]Hand the draft to an app, [[rec]]record your own voice, [[sync]]and the highlighting still keeps time.",
       "kicker": "Just the beginning",
       "title": "Take it further",
       "bullets": [

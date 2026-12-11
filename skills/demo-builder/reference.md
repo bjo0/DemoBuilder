@@ -6,7 +6,7 @@
   "provider": "gemini",              // gemini | openai | elevenlabs | say
   "voice": "Kore",                   // the provider's voice name or id
   "style": "clear, friendly narrator",
-  "paces": ["normal", "brisk", "quick"],
+  "pace": "normal",                  // normal | brisk | quick: how fast the voice is recorded
   "pace_styles": {"quick": "speaking extremely rapidly"},   // optional: reword or add a pace
   "accent": "#7c5cff",
   "size": [1280, 720],               // stage; --portrait builds 390x844
@@ -23,7 +23,8 @@
 | key | meaning |
 | --- | --- |
 | `type` | `slide`, `terminal`, `app` or `screenshot` |
-| `say` | the narration, with `[[cue]]` marks: `"Press [[go]]the button."` The mark is the moment the next word is spoken. |
+| `say` | the narration, with `[[cue]]` marks: `"Press [[go]]the button."` The mark is the moment the next word is spoken. Or a list of lines, each a string or `{"text": "...", "pace": "brisk"}`, to change pace inside a scene. |
+| `pace` | the pace for this scene's lines, overriding the demo's |
 | `duration` | shortest length in seconds (a scene with no `say` needs one) |
 | `class` | extra CSS classes; slides know `center` and `tight` |
 | `portrait` | keys to replace when the stage is taller than wide |
@@ -32,8 +33,8 @@
 
 `"at"` takes a cue name (`"go"`), a cue with an offset in seconds (`"go+0.5"`, `"go-0.3"`),
 `"start"`, `"end"`, or a number from 0 to 1 (that fraction of the narration). In a `steps` list a
-step with no `at` follows the one before it (after its typing finishes). Each pace gets its own
-times, so everything stays in step whichever voice is playing.
+step with no `at` follows the one before it (after its typing finishes). Times come from the
+recorded voice, so they follow it whatever its pace.
 
 ## slide
 
@@ -85,9 +86,9 @@ a mock-up with `demo.py frames page.html --at 9 --scale 2`.
 
 ## The built page
 
-Keys: space play/pause, arrows 5 s, `[` `]` speed, `1` `2` `3` voice pace, `s` script, `c`
-captions, `f` full screen. Clicking a word in the script jumps to it. Add `#t=12.5`,
-`&pace=quick`, `&speed=1.5` or `&still=1` to the address to open it at a moment.
+Keys: space play/pause, arrows 5 s, `[` `]` speed, `s` script, `c` captions, `f` full screen.
+Clicking a word in the script jumps to it. Add `#t=12.5`, `&speed=1.5`, `&play=1` or `&still=1`
+to the address to open it at a moment.
 
 ## Measured word timings
 

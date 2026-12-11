@@ -5,10 +5,11 @@ A Claude plugin that turns a short script into a narrated demo video that is one
 - **Scenes:** slides, a terminal that plays back captured commands and output, mock-ups of Mac,
   Windows and browser apps with a pointer that clicks and types, and screenshots with highlight
   and zoom.
-- **Voice:** recorded per line, at three native paces (normal, brisk, quick). Gemini by default;
-  OpenAI, ElevenLabs or the free macOS voice with `--provider`.
-- **Player:** play, scrub, switch pace, speed from 0.25× to 3× in quarter steps with the pitch
-  kept, captions, and the script under the video with each spoken word lit.
+- **Voice:** recorded per line, at the pace you choose when recording (normal, brisk or quick, for
+  the whole demo, a scene or a single line). Gemini by default; OpenAI, ElevenLabs or the free
+  macOS voice with `--provider`.
+- **Player:** play, scrub, speed from 0.25× to 3× in quarter steps with the pitch kept, captions,
+  and the script under the video with each spoken word lit.
 - **Shapes:** the same script builds for a computer (1280×720), a phone (`--portrait`) or any size.
 
 Watch [dist/intro.html](dist/intro.html) (or [the phone version](dist/intro-portrait.html)): it
@@ -59,12 +60,17 @@ A demo is a web page, and opening a web page runs its script. Three guards:
 The seal is in the file, so a person who edits the file can remove it. Treat a demo from someone
 you do not trust like any other web page from them.
 
-## What the paces really are
+## Pace and speed
 
-Gemini has no speed setting (its API accepts a `speed` number and ignores it), so each pace is a
-separate recording asked for in words, and the player shows the ratio it measured. In the intro
-demo brisk came out at about 1.3× and quick at about 1.55×, not 1.6× and 2×. Higher speeds come
-from the speed control.
+Pace is chosen when the voice is recorded, so a faster demo is spoken faster by the voice itself
+instead of being sped up afterwards. Set `"pace"` for the demo, a scene or one line (or
+`--pace brisk` on the command line); the built demo has one voice track. The player's speed
+control then adjusts that track from 0.25× to 3× with the pitch kept.
+
+Gemini has no speed setting (its API accepts a `speed` number and ignores it), so a pace is asked
+for in words and the build prints what it got. In the intro demo normal measured 2.7 words a
+second and brisk 3.6 (about 1.3×). Quick is only a four-word example there, so its 6.1 is not a
+fair measure; on longer lines it ran at about 1.5× normal.
 
 ## Voice providers, December 2026
 

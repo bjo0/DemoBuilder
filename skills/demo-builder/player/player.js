@@ -1,5 +1,5 @@
-// DemoBuilder player. Everything on screen is a function of (pace, time); the clock is the audio
-// element of the chosen pace, so seeking, speed changes and pace changes stay in sync by design.
+// DemoBuilder player. Everything on screen is a function of time; the clock is the audio element,
+// so seeking and speed changes stay in sync by design.
 (() => {
   const D = JSON.parse(document.getElementById('demo').textContent);
   const [W, H] = D.size;
@@ -13,7 +13,7 @@
 
   const hash = new URLSearchParams(location.hash.slice(1));
   const still = hash.has('still');
-  let pace = Math.max(0, D.paces.findIndex(p => p.name === hash.get('pace')));
+  const pace = 0;                                   // one voice track; its pace was chosen when it was recorded
   let speed = clampSpeed(parseFloat(hash.get('speed')) || 1);
   let t = parseFloat(hash.get('t')) || 0, playing = false, cur = -1, scale = 1;
   const at = a => (Array.isArray(a) ? a[pace] : a || 0);
@@ -323,12 +323,11 @@
   }
 
   // ---------- controls ----------
-  const playBtn = $('#play'), paceBox = $('#paces'), ticks = $('#ticks');
+  const playBtn = $('#play'), ticks = $('#ticks');
   let scrubbing = false;
   function ui() {
     playBtn.textContent = playing ? '❚❚' : '▶';
     $('#speed').textContent = speed.toFixed(2) + '×';
-    [...paceBox.children].forEach((b, i) => b.classList.toggle('on', i === pace));
     ticks.innerHTML = D.paces[pace].starts.slice(1).map(x => `<i style="left:${x / total() * 100}%"></i>`).join('');
   }
   function play() {
@@ -345,26 +344,6 @@
     if (playing && mode === 'timer') startBuffer(); }
   function setSpeed(v) { speed = clampSpeed(v); auds.forEach(a => { a.playbackRate = speed; });
     if (src) src.playbackRate.value = speed; ui(); }
-  function setPace(n) {
-    if (n === pace || !D.paces[n]) return;
-    const i = locate(t), f = (t - D.paces[pace].starts[i]) / D.paces[pace].durs[i];
-    const was = playing;
-    auds[pace].pause(); stopBuffer();
-    pace = n; cur = -1;
-    t = D.paces[n].starts[i] + f * D.paces[n].durs[i];
-    try { auds[n].currentTime = t; } catch (_) {}
-    auds[n].playbackRate = speed;
-    if (was) startAudio();
-    ui();
-  }
-  D.paces.forEach((p, i) => {
-    const b = document.createElement('button');
-    b.innerHTML = `${esc(p.label)}<small>${p.ratio.toFixed(1)}×</small>`;
-    b.title = `${p.label} voice, recorded natively (${p.ratio.toFixed(2)}× the normal pace)`;
-    b.onclick = () => setPace(i);
-    paceBox.appendChild(b);
-  });
-  if (D.paces.length < 2) paceBox.style.display = 'none';
   playBtn.onclick = toggle;
   $('#slower').onclick = () => setSpeed(speed - 0.25);
   $('#faster').onclick = () => setSpeed(speed + 0.25);
@@ -394,7 +373,6 @@
     else if (k === 'ArrowRight') seek(t + 5);
     else if (k === '[' || k === ',' || k === '-') setSpeed(speed - 0.25);
     else if (k === ']' || k === '.' || k === '=' || k === '+') setSpeed(speed + 0.25);
-    else if (k >= '1' && k <= '9') setPace(+k - 1);
     else if (k === 'c') $('#cc').click();
     else if (k === 's') $('#sc').click();
     else if (k === 'f') $('#fs').click();
@@ -402,8 +380,7 @@
   window.addEventListener('resize', fit);
 
   $('.p-title').textContent = D.title;
-  $('.p-meta').textContent = `${mmss(D.paces[0].total)} · ${D.paces.map(p => p.label.toLowerCase()).join(', ')} voice` +
-    ` · speed 0.25× to 3×`;
+  $('.p-meta').textContent = `${mmss(D.paces[0].total)} \u00B7 speed 0.25\u00D7 to 3\u00D7, pitch kept`;
   $('.p-play').onclick = e => { e.stopPropagation(); play(); };
   if (still) { document.body.classList.add('still'); stage.classList.add('noanim'); }
   else if (t > 0) { $('#poster').classList.add('gone'); try { auds[pace].currentTime = t; } catch (_) {} }

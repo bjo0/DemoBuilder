@@ -7,9 +7,9 @@ description: Build a narrated demo video as one self-contained HTML file, with r
 
 A demo is a `demo.json` script: a list of scenes, each with a line of narration and something to
 show. `scripts/demo.py` (in this skill's folder) records the narration, times the scene to it and
-writes one HTML file that plays like a video: play, scrub, three recorded voice paces, speed from
-0.25× to 3× with the pitch kept, captions, and the script under the video with the spoken word
-lit. The full format is in [reference.md](reference.md); read it before writing a script.
+writes one HTML file that plays like a video: play, scrub, speed from 0.25× to 3× with the pitch
+kept, captions, and the script under the video with the spoken word lit. The voice's pace
+(normal, brisk, quick) is chosen when recording. The full format is in [reference.md](reference.md); read it before writing a script.
 
 ## How to work
 
@@ -36,8 +36,11 @@ lit. The full format is in [reference.md](reference.md); read it before writing 
 
 ## Rules of thumb
 
-- The voice sets the clock. Never time visuals in fixed seconds; hang them on cues so all three
-  paces and any re-recording stay in sync.
+- The voice sets the clock. Never time visuals in fixed seconds; hang them on cues so any pace
+  and any re-recording stay in sync.
+- Choose the pace when recording, to suit the content: `normal` for explaining, `brisk` for lists,
+  recaps and anything the viewer half knows, `quick` only for short asides. Set `"pace"` on the
+  demo, a scene or one line. To hit a length, prefer cutting words to rushing the voice.
 - Voices need a key in the environment: `GEMINI_API_KEY` (default), or `--provider openai`
   (`OPENAI_API_KEY`), `--provider elevenlabs` (`ELEVENLABS_API_KEY`, voice is a voice id), or
   `--provider say` for the free macOS voice. Never print or commit a key.

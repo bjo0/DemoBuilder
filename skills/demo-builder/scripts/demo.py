@@ -4,6 +4,7 @@
     demo.py build   demos/intro                 # record the voices (cached) and write dist/intro.html
     demo.py build   demos/intro --portrait      # the same demo on an iPhone-shaped stage
     demo.py build   demos/intro --no-voice      # silent draft with guessed timings, no API calls
+    demo.py build   demos/intro --pace brisk    # record at a faster native pace (normal, brisk, quick)
     demo.py verify  demos/intro                 # listen to the clips: did the voice say the script?
     demo.py frames  dist/intro.html --at 2,9,20 # still pictures of the demo at those seconds
     demo.py capture "ls -la" "git status"       # run commands, print terminal steps to paste in
@@ -38,6 +39,7 @@ HERE = Path(__file__).resolve().parent
 PLAYER = HERE.parent / "player"
 RATE = 24000                      # Gemini speech is 24 kHz, 16-bit, mono
 LEAD, GAP = 0.15, 0.30            # silence before and after each scene's narration, seconds
+BETWEEN = 0.12                    # and between two lines of one scene
 # Gemini has no speed setting; pace is asked for in words, and the real ratio is measured after.
 PACES = {
     "normal": "natural conversational pace",
@@ -477,6 +479,21 @@ def load(target):
         die(f"{path}: {e}")
 
 
+def segments(scene, default_pace, n):
+    """A scene's narration as [(text with cue marks, pace)]. 'say' is one string, or a list whose
+    items are strings or {"text": ..., "pace": ...}, so one scene can change pace between lines."""
+    say = scene.get("say", "")
+    pace = scene.get("pace", default_pace)
+    out = []
+    for item in (say if isinstance(say, list) else [say]):
+        text, item_pace = (item, pace) if isinstance(item, str) else (item.get("text", ""), item.get("pace", pace))
+        if item_pace not in PACES:
+            die(f"scene {n}: unknown pace {item_pace!r}; known: {sorted(PACES)}")
+        if text.strip():
+            out.append((text, item_pace))
+    return out
+
+
 def build(args):
     spec, path = load(args.demo)
     root = path.parent
@@ -490,11 +507,8 @@ def build(args):
     portrait = size[1] > size[0]
     if portrait:
         spec.update(spec.get("portrait", {}))
-    pace_names = args.paces.split(",") if args.paces else spec.get("paces", list(PACES))
     PACES.update(spec.get("pace_styles", {}))
-    for p in pace_names:
-        if p not in PACES:
-            die(f"unknown pace {p!r}; known: {sorted(PACES)}")
+    default_pace = args.pace or spec.get("pace", "normal")
     provider = args.provider or spec.get("provider", "gemini")
     if provider not in PROVIDERS:
         die(f"unknown voice provider {provider!r}; known: {sorted(PROVIDERS)}")
@@ -514,57 +528,59 @@ def build(args):
     if not scenes:
         die("the demo has no scenes")
 
-    # Record every line at every pace (in parallel; cached clips cost nothing).
-    jobs = {}
+    # Record every line at its pace (in parallel; cached clips cost nothing).
+    jobs = []
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         for n, scene in enumerate(scenes):
-            text, words, cue_words = parse_say(scene.get("say", ""))
-            scene["_say"] = (text, words, cue_words)
-            for p in pace_names:
-                if not text:
-                    jobs[n, p] = None
-                elif args.no_voice:
-                    seconds = sum(weight(w) for w in words) / 5.2 / DRAFT_RATIO.get(p, 1.0)
-                    jobs[n, p] = (b"\0\0" * int(seconds * RATE), "", True)
+            row = []
+            for marked, pace in segments(scene, default_pace, n + 1):
+                text, words, cue_words = parse_say(marked)
+                if args.no_voice:
+                    seconds = sum(weight(w) for w in words) / 5.2 / DRAFT_RATIO.get(pace, 1.0)
+                    job = (b"\0\0" * int(seconds * RATE), "", True)
                 else:
-                    jobs[n, p] = pool.submit(speak, provider, text, style, p, voice, cache)
-    fresh = 0
-    for key, job in jobs.items():
-        if isinstance(job, concurrent.futures.Future):
-            pcm, clip, cached = job.result()
-            fresh += not cached
-            jobs[key] = (trim(pcm), clip, cached)
+                    job = pool.submit(speak, provider, text, style, pace, voice, cache)
+                row.append([words, cue_words, pace, job])
+            jobs.append(row)
+    fresh, rate = 0, {}
+    for row in jobs:
+        for seg in row:
+            if isinstance(seg[3], concurrent.futures.Future):
+                pcm, clip, cached = seg[3].result()
+                fresh += not cached
+                seg[3] = (trim(pcm), clip, cached)
+            said = rate.setdefault(seg[2], [0, 0.0])
+            said[0] += len(seg[0])
+            said[1] += len(seg[3][0]) / 2 / RATE
 
     width = 34 if portrait else 62
-    tracks = {p: [] for p in pace_names}
-    starts = {p: [] for p in pace_names}
-    durs = {p: [] for p in pace_names}
-    measured_all = True
+    track, starts, durs, measured_all = [], [], [], True
     for n, scene in enumerate(scenes):
-        text, words, cue_words = scene.pop("_say")
-        scene.pop("say", None)
-        per_pace, word_lists, caps = [], [], []
-        for p in pace_names:
-            job = jobs[n, p]
-            pcm, clip = (job[0], job[1]) if job else (b"", "")
-            speech = len(pcm) / 2 / RATE
-            times, measured = word_times(words, pcm, cache, clip) if words else ([], True)
+        words, times, cues, pcm = [], [], {}, b""
+        for k, (seg_words, cue_words, pace, (seg_pcm, clip, _)) in enumerate(jobs[n]):
+            if k:
+                pcm += b"\0\0" * int(BETWEEN * RATE)
+            off = LEAD + len(pcm) / 2 / RATE
+            seg_times, measured = word_times(seg_words, seg_pcm, cache, clip)
             measured_all = measured_all and measured
-            times = [[round(a + LEAD, 3), round(b + LEAD, 3)] for a, b in times]
-            cues = {c: (times[i][0] if i < len(times) else LEAD + speech) for c, i in cue_words.items()}
-            dur = max(LEAD + speech + GAP if words else 0, float(scene.get("duration", 0))) or 2.0
-            per_pace.append({"cues": cues, "speech": speech})
-            word_lists.append(times)
-            caps.append(captions(words, times, LEAD + speech + 0.2, width) if words else [])
-            silence = b"\0\0" * int(LEAD * RATE)
-            clip_pcm = silence + pcm
-            clip_pcm += b"\0\0" * (int(dur * RATE) - len(clip_pcm) // 2)
-            starts[p].append(round(sum(durs[p]), 3))
-            durs[p].append(round(len(clip_pcm) / 2 / RATE, 3))
-            tracks[p].append(clip_pcm)
-        scene.pop("duration", None)
-        time_scene(scene, n + 1, per_pace)
-        scene["tokens"], scene["words"], scene["caps"] = words, word_lists, caps
+            seg_times = [[round(a + off, 3), round(b + off, 3)] for a, b in seg_times]
+            for c, i in cue_words.items():
+                cues[c] = seg_times[i][0] if i < len(seg_times) else off + len(seg_pcm) / 2 / RATE
+            words += seg_words
+            times += seg_times
+            pcm += seg_pcm
+        scene.pop("say", None)
+        scene.pop("pace", None)
+        speech = len(pcm) / 2 / RATE
+        dur = max(LEAD + speech + GAP if words else 0, float(scene.pop("duration", 0))) or 2.0
+        clip_pcm = b"\0\0" * int(LEAD * RATE) + pcm
+        clip_pcm += b"\0\0" * (int(dur * RATE) - len(clip_pcm) // 2)
+        starts.append(round(sum(durs), 3))
+        durs.append(round(len(clip_pcm) / 2 / RATE, 3))
+        track.append(clip_pcm)
+        time_scene(scene, n + 1, [{"cues": cues, "speech": speech}])
+        scene["tokens"], scene["words"] = words, [times]
+        scene["caps"] = [captions(words, times, LEAD + speech + 0.2, width) if words else []]
         if scene["type"] == "screenshot":
             src = root / scene["src"]
             if not src.exists():
@@ -578,21 +594,12 @@ def build(args):
                     if key in st:
                         st[key] = rect(st[key], scene["iw"], scene["ih"], n + 1)
 
-    base = sum(durs[pace_names[0]])
-    paces = []
-    for p in pace_names:
-        total = sum(durs[p])
-        audio, mime = (b"", "") if args.no_voice else encode(b"".join(tracks[p]))
-        # The ratio compares narration only, so the fixed silences do not flatter it.
-        talk = sum(jobs[n, p] and len(jobs[n, p][0]) or 0 for n in range(len(scenes)))
-        talk0 = sum(jobs[n, pace_names[0]] and len(jobs[n, pace_names[0]][0]) or 0 for n in range(len(scenes)))
-        paces.append({"name": p, "label": p.capitalize(), "total": round(total, 3),
-                      "ratio": round(talk0 / talk, 2) if talk else 1.0,
-                      "starts": starts[p], "durs": durs[p], "mime": mime,
-                      "audio": base64.b64encode(audio).decode()})
-
+    total = sum(durs)
+    audio, mime = (b"", "") if args.no_voice else encode(b"".join(track))
     demo = {"title": spec.get("title", root.name), "size": list(size), "accent": spec.get("accent", "#7c5cff"),
-            "paces": paces, "scenes": scenes}
+            "paces": [{"name": "voice", "total": round(total, 3), "starts": starts, "durs": durs, "mime": mime,
+                       "audio": base64.b64encode(audio).decode()}],
+            "scenes": scenes}
     html = (PLAYER / "player.html").read_text()
     html = html.replace("/*CSS*/", (PLAYER / "player.css").read_text())
     html = html.replace("/*JS*/", (PLAYER / "player.js").read_text())
@@ -605,14 +612,14 @@ def build(args):
     out.write_text(html)
 
     n_words = sum(len(s["tokens"]) for s in scenes)
-    print(f"{out}  ({out.stat().st_size / 1e6:.1f} MB, {size[0]}x{size[1]}, {len(scenes)} scenes, {n_words} words)")
-    for p in paces:
-        print(f"  {p['name']:7} {p['total']:5.1f}s  voice {p['ratio']:.2f}x")
+    print(f"{out}  ({out.stat().st_size / 1e6:.1f} MB, {size[0]}x{size[1]}, {len(scenes)} scenes, "
+          f"{n_words} words, {total:.1f}s)")
+    print("  pace: " + ", ".join(f"{p} {w / max(t, 0.1):.1f}" for p, (w, t) in rate.items()) + " words a second")
     print(f"  voice: {'silent draft' if args.no_voice else f'{provider} {voice}, {fresh} new clips, rest cached'}"
           f"; word timings: {'measured' if measured_all else 'estimated from pauses'}")
     print("  sealed: runs only its own player script, no network")
-    if spec.get("max_seconds") and base > spec["max_seconds"]:
-        print(f"  WARNING: {base:.1f}s at the first pace is over max_seconds={spec['max_seconds']}")
+    if spec.get("max_seconds") and total > spec["max_seconds"]:
+        print(f"  WARNING: {total:.1f}s is over max_seconds={spec['max_seconds']}")
 
 
 # ---------------------------------------------------------------- frames and capture
@@ -637,13 +644,13 @@ def frames(args):
     out = Path(args.out or page.parent / "frames")
     out.mkdir(parents=True, exist_ok=True)
     for t in args.at.split(","):
-        shot = out / f"{page.stem}-{args.pace}-{float(t):06.2f}.png"
+        shot = out / f"{page.stem}-{float(t):06.2f}.png"
         with tempfile.TemporaryDirectory() as profile:
             subprocess.run([chrome(), "--headless=new", "--hide-scrollbars", "--disable-gpu", "--no-first-run",
                             f"--user-data-dir={profile}", f"--window-size={m.group(1)},{m.group(2)}",
                             "--virtual-time-budget=3000", f"--screenshot={shot}",
                             f"--force-device-scale-factor={args.scale}",
-                            f"{page.as_uri()}#t={float(t)}&pace={args.pace}&still=1"],
+                            f"{page.as_uri()}#t={float(t)}&still=1"],
                            capture_output=True, timeout=90)
         print(shot if shot.exists() else f"failed: {shot}")
 
@@ -659,8 +666,8 @@ def verify(args):
     norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())      # letters only: "Demo Builder" = "DemoBuilder"
     bad = 0
     for n, scene in enumerate(spec["scenes"], 1):
-        text = parse_say(scene.get("say", ""))[0]
-        for p in (args.paces.split(",") if args.paces else spec.get("paces", list(PACES))):
+        for marked, p in segments(scene, spec.get("pace", "normal"), n):
+            text = parse_say(marked)[0]
             clip = cache / f"{clip_name(provider, text, style, p, voice)}.pcm"
             if not text or not clip.exists():
                 continue
@@ -717,7 +724,7 @@ def main():
     b.add_argument("--portrait", action="store_true", help="iPhone portrait stage, 390x844")
     b.add_argument("--size", help="stage size, e.g. 1920x1080 (default 1280x720)")
     b.add_argument("--no-voice", action="store_true", help="silent draft with guessed timings")
-    b.add_argument("--paces", help="comma list, e.g. normal or normal,quick")
+    b.add_argument("--pace", help="the pace for lines that name none: normal (default), brisk, quick")
     b.add_argument("--provider", help="voice provider: gemini (default), openai, elevenlabs, say")
     b.add_argument("--allow-secrets", action="store_true", help="build even if text looks like a key or password")
     b.add_argument("--voice", help="voice name or id for the provider (Gemini default: Kore)")
@@ -725,13 +732,11 @@ def main():
     f = sub.add_parser("frames", help="still pictures of a built demo, to check how it looks")
     f.add_argument("html")
     f.add_argument("--at", required=True, help="comma list of seconds")
-    f.add_argument("--pace", default="normal")
     f.add_argument("--scale", type=float, default=1, help="2 for double-density pictures")
     f.add_argument("-o", "--out", help="folder for the pictures (default frames/ beside the page)")
     f.set_defaults(fn=frames)
     v = sub.add_parser("verify", help="listen to the recorded clips and compare them with the script")
     v.add_argument("demo")
-    v.add_argument("--paces", help="comma list (default: all the demo's paces)")
     v.add_argument("--model", default="gemini-flash-latest", help="the model that listens")
     v.set_defaults(fn=verify)
     c = sub.add_parser("capture", help="run commands and print them as terminal steps")
