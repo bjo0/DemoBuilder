@@ -1,0 +1,70 @@
+# DemoBuilder
+
+A Claude plugin that turns a short script into a narrated demo video that is one HTML file.
+
+- **Scenes:** slides, a terminal that plays back captured commands and output, mock-ups of Mac,
+  Windows and browser apps with a pointer that clicks and types, and screenshots with highlight
+  and zoom.
+- **Voice:** recorded per line, at three native paces (normal, brisk, quick). Gemini by default;
+  OpenAI, ElevenLabs or the free macOS voice with `--provider`.
+- **Player:** play, scrub, switch pace, speed from 0.25× to 3× in quarter steps with the pitch
+  kept, captions, and the script under the video with each spoken word lit.
+- **Shapes:** the same script builds for a computer (1280×720), a phone (`--portrait`) or any size.
+
+Watch [dist/intro.html](dist/intro.html) (or [the phone version](dist/intro-portrait.html)): it
+explains itself in under a minute.
+
+## Install
+
+```bash
+claude plugin marketplace add ~/git/DemoBuilder
+```
+
+```bash
+claude plugin install demo-builder@demobuilder
+```
+
+Then, in any project:
+
+> Use the demo-builder skill to make a one-minute demo video of this project: a title slide, a
+> terminal run of the main command, a mock-up of the key screen, and a closing slide. Show me the
+> script before you record the voices.
+
+## By hand
+
+```bash
+python3 skills/demo-builder/scripts/demo.py build demos/intro
+```
+
+`build --no-voice` makes a silent draft, `--portrait` the phone shape, `verify` listens to the
+clips and compares them with the script, `frames` takes still pictures, `capture` records command
+output for a terminal scene. The script format is in
+[skills/demo-builder/reference.md](skills/demo-builder/reference.md). Python 3.9+, standard
+library only; needs `GEMINI_API_KEY` (or another provider's key) to record.
+
+## What the paces really are
+
+Gemini has no speed setting (its API accepts a `speed` number and ignores it), so each pace is a
+separate recording asked for in words, and the player shows the ratio it measured. In the intro
+demo brisk came out at about 1.2× and quick at about 1.5×, not 1.6× and 2×. Higher speeds come
+from the speed control.
+
+## Voice providers, December 2026
+
+| provider | about, per minute of narration | notes |
+| --- | --- | --- |
+| Gemini 3.8 Flash TTS | 1.4¢ (2.7¢ from January 2027) | delivery set in plain words; the default |
+| OpenAI gpt-4o-mini-tts | 1.5¢ | delivery set by instructions; its docs list the speech models for shutdown on 6 January 2027, so check before relying on it |
+| ElevenLabs | 4¢ (Flash) to 8¢ (v3, Multilingual v2) | premium voices; can clone your own |
+| macOS `say` | free | on the device, plainer |
+
+Only Gemini and `say` have been run end to end here; the OpenAI and ElevenLabs code follows their
+documented APIs but has not been tested with a key.
+
+## Not built yet
+
+- **On-device listening.** Word timings are estimated from the pauses in each clip, and `verify`
+  uses Gemini to listen. The plan is a local speech model that returns real word timings and the
+  transcript in one pass; `<clip>.words.json` is where its output goes.
+- **A studio app** to take a skill-built draft further: reorder scenes, edit lines, and record
+  your own voice take by take, with the highlighting re-synced to your pacing.

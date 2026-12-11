@@ -1,0 +1,11 @@
+{
+  "name": "demobuilder",
+  "owner": { "name": "Barry" },
+  "plugins": [
+    {
+      "name": "demo-builder",
+      "source": "./",
+      "description": "Build narrated demo videos as single HTML files."
+    }
+  ]
+}

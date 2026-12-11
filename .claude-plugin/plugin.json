@@ -1,0 +1,5 @@
+{
+  "name": "demo-builder",
+  "description": "Build narrated demo videos as single HTML files: slides, terminal playback, app mock-ups and screenshots, with recorded voices, three native paces and word-by-word script highlighting.",
+  "version": "0.1.0"
+}

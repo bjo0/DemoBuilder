@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="demo-size" content="__SIZE__">
+<title>__TITLE__</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="vp">
+ <div id="stagebox">
+  <div id="stage"><div id="cap"><span></span></div></div>
+  <div id="poster">
+    <div class="p-title"></div>
+    <button class="p-play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="p-meta"></div>
+  </div>
+ </div>
+  <div id="ctl">
+    <div class="row scrubrow">
+      <div class="scrubwrap"><div id="ticks"></div><input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Position"></div>
+    </div>
+    <div class="row">
+      <button id="play" aria-label="Play or pause"></button>
+      <span id="time">0:00 / 0:00</span>
+      <span class="grow"></span>
+      <span class="grp" id="paces" role="group" aria-label="Voice pace"></span>
+      <span class="grp speed" role="group" aria-label="Playback speed">
+        <button id="slower" aria-label="Slower">&minus;</button><span id="speed">1.00&times;</span><button id="faster" aria-label="Faster">+</button>
+      </span>
+      <button id="sc" class="tog on" aria-label="Show the script">Script</button>
+      <button id="cc" class="tog" aria-label="Captions">CC</button>
+      <button id="fs" aria-label="Full screen">&#x26F6;</button>
+    </div>
+  </div>
+  <div id="script" aria-label="Script"></div>
+</div>
+<script type="application/json" id="demo">__DEMO_JSON__</script>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

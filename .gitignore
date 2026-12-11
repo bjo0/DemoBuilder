@@ -1,0 +1,5 @@
+# recorded clips are a cache; demo.py records them again when missing
+demos/*/audio/
+frames/
+__pycache__/
+.DS_Store
