@@ -220,3 +220,4 @@ body.still #stage { left: 0; top: 0; transform: none !important; }
 
 #nosound { display: none; color: #ffd27a; font-size: 12px; }
 body.silent #nosound { display: inline; }
+body.fallback #nosound { color: #9fe0b0; }

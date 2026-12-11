@@ -176,6 +176,8 @@
   });
 
   // ---------- audio: one track per native pace ----------
+  const bytes = b64 => { const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; };
   const auds = D.paces.map(p => {
     const a = new Audio();
     if (p.audio) {
@@ -189,9 +191,7 @@
         if (playing && a === auds[pace]) startAudio();
       });
       try {
-        const bin = atob(p.audio), u8 = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        a.src = URL.createObjectURL(new Blob([u8], { type: p.mime }));
+        a.src = URL.createObjectURL(new Blob([bytes(p.audio)], { type: p.mime }));
       } catch (_) { triedData = true; a.src = `data:${p.mime};base64,${p.audio}`; }
     }
     a.preload = 'auto';
@@ -262,16 +262,56 @@
     try { p = a.play(); } catch (_) { setSilent(); return; }
     const ok = () => { if (!playing) { a.pause(); return; }
       if (mode === 'timer') { try { a.currentTime = t; } catch (_) {} }
-      mode = 'audio'; document.body.classList.remove('silent'); };
+      stopBuffer();
+      mode = 'audio'; document.body.classList.remove('silent', 'fallback'); };
     if (p && p.then) p.then(ok, () => { if (playing) setSilent(); }); else ok();
   }
-  function setSilent() { mode = 'timer'; document.body.classList.add('silent'); }
+  // Second way to make sound, for viewers that refuse <audio>: decode the same bytes with Web
+  // Audio and play the buffer beside the timer. It cannot keep the pitch when the speed changes.
+  let actx = null, src = null;
+  const bufs = [], decoding = [];
+  const note = $('#nosound');
+  function wakeCtx() {                                // must be called from inside a tap
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { if (!actx && AC) actx = new AC(); if (actx && actx.resume) actx.resume(); } catch (_) { actx = null; }
+  }
+  function stopBuffer() { if (src) { try { src.stop(); } catch (_) {} src = null; } }
+  function startBuffer() {
+    stopBuffer();
+    const n = pace, p = D.paces[n];
+    if (!actx || !p.audio) return;
+    if (!bufs[n]) {
+      if (decoding[n]) return;
+      decoding[n] = true;
+      const got = b => { bufs[n] = b; if (playing && mode === 'timer' && n === pace) startBuffer(); };
+      try { const pr = actx.decodeAudioData(bytes(p.audio).buffer, got, () => {}); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {}
+      return;
+    }
+    try {
+      src = actx.createBufferSource();
+      src.buffer = bufs[n];
+      src.playbackRate.value = speed;
+      src.connect(actx.destination);
+      src.start(0, Math.min(Math.max(t, 0), bufs[n].duration - 0.02));
+      if (actx.state === 'running') {
+        document.body.classList.add('fallback');
+        note.textContent = 'Backup sound in this viewer: pitch follows the speed';
+      }
+    } catch (_) { src = null; }
+  }
+  function setSilent() {
+    mode = 'timer';
+    note.textContent = 'No sound in this viewer \u00B7 open the file in Safari or Chrome';
+    document.body.classList.remove('fallback');
+    document.body.classList.add('silent');
+    startBuffer();
+  }
   function frame(now) {
     const dt = Math.min(1, (now - lastTick) / 1000 || 0);
     lastTick = now;
     if (playing) {
       if (mode === 'audio') t = auds[pace].currentTime;
-      else if (mode === 'timer') { t += dt * speed; if (t >= total()) { t = total(); playing = false; ui(); } }
+      else if (mode === 'timer') { t += dt * speed; if (t >= total()) { t = total(); playing = false; stopBuffer(); ui(); } }
     }
     render();
     requestAnimationFrame(frame);
@@ -295,18 +335,21 @@
     $('#poster').classList.add('gone');
     if (t >= total() - 0.05) t = 0;
     playing = true;
+    wakeCtx();
     startAudio();
     ui();
   }
-  function pause() { auds[pace].pause(); playing = false; clearTimeout(waitTimer); ui(); }
+  function pause() { auds[pace].pause(); stopBuffer(); playing = false; clearTimeout(waitTimer); ui(); }
   const toggle = () => (playing ? pause() : play());
-  function seek(x) { t = Math.min(Math.max(x, 0), total()); try { auds[pace].currentTime = t; } catch (_) {} $('#poster').classList.add('gone'); }
-  function setSpeed(v) { speed = clampSpeed(v); auds.forEach(a => { a.playbackRate = speed; }); ui(); }
+  function seek(x) { t = Math.min(Math.max(x, 0), total()); try { auds[pace].currentTime = t; } catch (_) {} $('#poster').classList.add('gone');
+    if (playing && mode === 'timer') startBuffer(); }
+  function setSpeed(v) { speed = clampSpeed(v); auds.forEach(a => { a.playbackRate = speed; });
+    if (src) src.playbackRate.value = speed; ui(); }
   function setPace(n) {
     if (n === pace || !D.paces[n]) return;
     const i = locate(t), f = (t - D.paces[pace].starts[i]) / D.paces[pace].durs[i];
     const was = playing;
-    auds[pace].pause();
+    auds[pace].pause(); stopBuffer();
     pace = n; cur = -1;
     t = D.paces[n].starts[i] + f * D.paces[n].durs[i];
     try { auds[n].currentTime = t; } catch (_) {}
