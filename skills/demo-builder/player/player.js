@@ -16,6 +16,9 @@
   const pace = 0;                                   // one voice track; its pace was chosen when it was recorded
   let speed = clampSpeed(parseFloat(hash.get('speed')) || 1);
   let t = parseFloat(hash.get('t')) || 0, playing = false, cur = -1, scale = 1;
+  // A phone-shaped demo reshapes its stage to the room the viewer gives it (never smaller than
+  // 390 x 600 of layout), so it fills the width whether or not the script panel is showing.
+  let SW = W, SH = H;
   const at = a => (Array.isArray(a) ? a[pace] : a || 0);
   function clampSpeed(v) { return Math.min(3, Math.max(0.25, Math.round(v * 4) / 4)); }
 
@@ -128,13 +131,20 @@
 
     screenshot(o) {
       const s = o.s, framed = s.frame && s.frame !== 'none', port = H > W;
-      const availW = W - (port ? 24 : 120), availH = H - (port ? 230 : 160) - (framed ? 36 : 0);
-      const k = Math.min(availW / s.iw, availH / s.ih), vw = Math.round(s.iw * k), vh = Math.round(s.ih * k);
-      const inner = `<div class="shot${framed ? '' : ' shotbare'}" style="width:${vw}px;height:${vh}px">` +
+      let vw = 0, vh = 0;
+      const inner = `<div class="shot${framed ? '' : ' shotbare'}">` +
         `<div class="shot-in"><img src="${s.src}" alt=""><div class="hl"><span class="hl-l"></span></div></div></div>`;
       o.el.innerHTML = framed ? win(s.frame, s.title || '', inner, 'shotwin', s.url) : inner;
-      const inn = $('.shot-in', o.el), hl = $('.hl', o.el), lab = $('.hl-l', o.el);
+      const inn = $('.shot-in', o.el), hl = $('.hl', o.el), lab = $('.hl-l', o.el), shot = $('.shot', o.el);
       let prev = '';
+      o.layout = () => {
+        const availW = SW - (port ? 24 : 120), availH = SH - (port ? 120 : 160) - (framed ? 36 : 0);
+        const k = Math.min(availW / s.iw, availH / s.ih);
+        vw = Math.round(s.iw * k); vh = Math.round(s.ih * k);
+        shot.style.width = vw + 'px'; shot.style.height = vh + 'px';
+        prev = '';
+      };
+      o.layout();
       o.update = lt => {
         let z = null, h = null;
         for (const st of s.steps || []) {
@@ -317,8 +327,16 @@
     requestAnimationFrame(frame);
   }
   function fit() {
-    const vp = $('#stagebox');
-    scale = Math.min(vp.clientWidth / W, vp.clientHeight / H);
+    const vp = $('#stagebox'), bw = vp.clientWidth || W, bh = vp.clientHeight || H;
+    if (H > W && !still) {
+      const a = Math.min(1, Math.max(W / H, bw / bh));
+      SW = Math.max(W, Math.round(600 * a));
+      SH = Math.round(SW / a);
+      stage.style.width = SW + 'px';
+      stage.style.height = SH + 'px';
+      scenes.forEach(o => o.layout && o.layout());
+    }
+    scale = Math.min(bw / SW, bh / SH);
     stage.style.transform = `scale(${scale}) translate(-50%,-50%)`;
   }
 

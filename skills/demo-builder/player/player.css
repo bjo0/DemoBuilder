@@ -228,3 +228,7 @@ body.fallback #nosound { color: #9fe0b0; }
 .slide.small .code pre { font-size: 17.5px; padding: 14px 18px; }
 .portrait .slide.small h1 { font-size: 30px; }
 .portrait .slide.small .code pre { font-size: 12.5px; padding: 12px; }
+
+/* phone stage: less empty margin, since its height follows the viewer */
+.portrait .scene { padding: 30px 16px 130px; }
+body.nocc .portrait .scene { padding-bottom: 30px; }

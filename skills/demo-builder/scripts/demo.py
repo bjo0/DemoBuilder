@@ -647,14 +647,17 @@ def frames(args):
         die(f"{page} is not a DemoBuilder page")
     out = Path(args.out or page.parent / "frames")
     out.mkdir(parents=True, exist_ok=True)
+    size, mode = (m.group(1), m.group(2)), "&still=1"
+    if args.viewport:                                 # the whole player, as a viewer of that size sees it
+        size, mode = args.viewport.lower().split("x"), ""
     for t in args.at.split(","):
         shot = out / f"{page.stem}-{float(t):06.2f}.png"
         with tempfile.TemporaryDirectory() as profile:
             subprocess.run([chrome(), "--headless=new", "--hide-scrollbars", "--disable-gpu", "--no-first-run",
-                            f"--user-data-dir={profile}", f"--window-size={m.group(1)},{m.group(2)}",
+                            f"--user-data-dir={profile}", f"--window-size={size[0]},{size[1]}",
                             "--virtual-time-budget=3000", f"--screenshot={shot}",
                             f"--force-device-scale-factor={args.scale}",
-                            f"{page.as_uri()}#t={float(t)}&still=1"],
+                            f"{page.as_uri()}#t={float(t)}{mode}"],
                            capture_output=True, timeout=90)
         print(shot if shot.exists() else f"failed: {shot}")
 
@@ -736,6 +739,7 @@ def main():
     f = sub.add_parser("frames", help="still pictures of a built demo, to check how it looks")
     f.add_argument("html")
     f.add_argument("--at", required=True, help="comma list of seconds")
+    f.add_argument("--viewport", help="WxH: picture the whole player (controls, script) in a window that size")
     f.add_argument("--scale", type=float, default=1, help="2 for double-density pictures")
     f.add_argument("-o", "--out", help="folder for the pictures (default frames/ beside the page)")
     f.set_defaults(fn=frames)

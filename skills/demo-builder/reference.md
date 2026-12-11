@@ -86,6 +86,11 @@ a mock-up with `demo.py frames page.html --at 9 --scale 2`.
 
 ## The built page
 
+A phone-shaped demo (`--portrait`) reshapes its stage to the room the viewer gives it, from
+390×844 down to 390×600 of layout and wider when the space is squarer, so it fills the width
+with or without the script panel. Design phone scenes to fit 390×600.
+`demo.py frames page.html --at 20 --viewport 500x900` pictures the whole player at a window size.
+
 Keys: space play/pause, arrows 5 s, `[` `]` speed, `s` script, `c` captions, `f` full screen.
 Clicking a word in the script jumps to it. Add `#t=12.5`, `&speed=1.5`, `&play=1` or `&still=1`
 to the address to open it at a moment.
