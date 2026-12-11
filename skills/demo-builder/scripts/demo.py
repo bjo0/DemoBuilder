@@ -402,6 +402,47 @@ def rect(r, iw, ih, n):
     return [round(v, 4) for v in r]
 
 
+# ---------------------------------------------------------------- safety
+
+# A demo is a web page, and a web page runs script. Three guards keep a built demo from being a
+# way to run someone else's code or to leak something: the page carries a policy that lets only
+# its own player script run and allows no network at all; the build refuses markup in a script
+# that could run or load anything; and it refuses text that looks like a secret.
+UNSAFE = re.compile(r"<\s*(script|iframe|object|embed|link|meta|base|form|style)\b|\bon\w+\s*=|javascript:|"
+                    r"\bsrc\s*=|url\s*\(|@import", re.I)
+SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|sk-[A-Za-z0-9_\-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|"
+                    r"xox[abpr]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|"
+                    r"(?i:api[_-]?key|secret|token|password)\s*[=:]\s*['\"]?[A-Za-z0-9_\-]{16,}")
+
+
+def check_safe(spec, allow_secrets):
+    def walk(value, where, markup):
+        if isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, f"{where}.{k}", markup or k in ("html", "set"))
+        elif isinstance(value, list):
+            for i, v in enumerate(value):
+                walk(v, f"{where}[{i}]", markup)
+        elif isinstance(value, str):
+            if markup and UNSAFE.search(value):
+                die(f"{where}: {UNSAFE.search(value).group(0)!r} is not allowed in a demo's markup "
+                    "(no scripts, event handlers, frames, links to files or outside pictures)")
+            if not allow_secrets and SECRET.search(value):
+                die(f"{where} looks like it holds a secret ({SECRET.search(value).group(0)[:8]}...). Demos get "
+                    "shared: remove it, or pass --allow-secrets if it is not one")
+    walk(spec.get("scenes", []), "scenes", False)
+
+
+def seal(html):
+    """Fill in the page's policy: only the player script (by its hash) may run, pictures and sound
+    only from inside the file, and nothing may be fetched, framed, posted or re-based."""
+    script = html.rsplit("<script>", 1)[1].split("</script>", 1)[0]
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    policy = (f"default-src 'none'; script-src 'sha256-{digest}'; style-src 'unsafe-inline'; img-src data:; "
+              "media-src blob: data:; base-uri 'none'; form-action 'none'")
+    return html.replace("__CSP__", policy)
+
+
 # ---------------------------------------------------------------- build
 
 def encode(pcm):
@@ -439,6 +480,7 @@ def load(target):
 def build(args):
     spec, path = load(args.demo)
     root = path.parent
+    check_safe(spec, args.allow_secrets)
     if args.portrait:
         size = PORTRAIT
     elif args.size:
@@ -557,6 +599,7 @@ def build(args):
     html = html.replace("__TITLE__", demo["title"].replace("<", "&lt;"))
     html = html.replace("__SIZE__", f"{size[0]}x{size[1]}")
     html = html.replace("__DEMO_JSON__", json.dumps(demo, separators=(",", ":")).replace("</", "<\\/"))
+    html = seal(html)
     out = Path(args.out) if args.out else Path.cwd() / "dist" / f"{root.name}{'-portrait' if portrait else ''}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
@@ -567,6 +610,7 @@ def build(args):
         print(f"  {p['name']:7} {p['total']:5.1f}s  voice {p['ratio']:.2f}x")
     print(f"  voice: {'silent draft' if args.no_voice else f'{provider} {voice}, {fresh} new clips, rest cached'}"
           f"; word timings: {'measured' if measured_all else 'estimated from pauses'}")
+    print("  sealed: runs only its own player script, no network")
     if spec.get("max_seconds") and base > spec["max_seconds"]:
         print(f"  WARNING: {base:.1f}s at the first pace is over max_seconds={spec['max_seconds']}")
 
@@ -659,6 +703,9 @@ def capture(args):
         if text:
             steps.append({"out": "\n".join(lines)})
     print(json.dumps(steps, indent=2))
+    if SECRET.search(json.dumps(steps)):
+        print("demo.py: WARNING: this output looks like it contains a secret; cut it before using it",
+              file=sys.stderr)
 
 
 def main():
@@ -672,6 +719,7 @@ def main():
     b.add_argument("--no-voice", action="store_true", help="silent draft with guessed timings")
     b.add_argument("--paces", help="comma list, e.g. normal or normal,quick")
     b.add_argument("--provider", help="voice provider: gemini (default), openai, elevenlabs, say")
+    b.add_argument("--allow-secrets", action="store_true", help="build even if text looks like a key or password")
     b.add_argument("--voice", help="voice name or id for the provider (Gemini default: Kore)")
     b.set_defaults(fn=build)
     f = sub.add_parser("frames", help="still pictures of a built demo, to check how it looks")

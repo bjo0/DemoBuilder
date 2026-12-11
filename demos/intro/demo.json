@@ -18,12 +18,13 @@
     {
       "type": "terminal",
       "title": "my-app — zsh",
-      "say": "Ask Claude for a demo. [[run]]It writes the scenes, records the voices, [[out]]and packs one page.",
+      "say": "Ask Claude for a demo. [[run]]It writes the scenes, records the voices, [[out]]and packs one sealed page: [[seal]]only its own player runs, and it cannot call out.",
       "steps": [
         {"at": "start", "type": "claude \"Use demo-builder to make a one-minute demo\"", "cps": 45},
-        {"out": "⏺ Wrote demos/intro/demo.json: 8 scenes, 142 words", "class": "hi"},
+        {"out": "⏺ Wrote demos/intro/demo.json: 8 scenes, 152 words", "class": "hi"},
         {"at": "run", "type": "demo.py build demos/intro", "cps": 40},
-        {"at": "out", "out": "dist/intro.html  (1.4 MB, 1280x720, 8 scenes, 142 words)\n  normal   55.9s  voice 1.00x\n  brisk    45.6s  voice 1.24x\n  quick    37.5s  voice 1.54x"}
+        {"at": "out", "out": "dist/intro.html  (1.6 MB, 1280x720, 8 scenes, 152 words)\n  normal   59.3s  voice 1.00x\n  brisk    46.5s  voice 1.30x\n  quick    39.6s  voice 1.55x"},
+        {"at": "seal", "out": "  sealed: runs only its own player script, no network", "class": "ok"}
       ]
     },
     {
@@ -55,7 +56,7 @@
     },
     {
       "type": "slide",
-      "say": "Every line comes in three paces, [[s]]any speed keeps its pitch, [[script]]and the script below follows each word.",
+      "say": "Each line has three paces, [[s]]any speed keeps its pitch, [[script]]and the script below follows each word.",
       "kicker": "Voice",
       "title": "Three paces, any speed",
       "chips": [{"text": "Normal", "at": 0.05}, {"text": "Brisk", "at": 0.12}, {"text": "Quick", "at": 0.19}],

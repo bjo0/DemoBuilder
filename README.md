@@ -42,11 +42,28 @@ output for a terminal scene. The script format is in
 [skills/demo-builder/reference.md](skills/demo-builder/reference.md). Python 3.9+, standard
 library only; needs `GEMINI_API_KEY` (or another provider's key) to record.
 
+## Safety
+
+A demo is a web page, and opening a web page runs its script. Three guards:
+
+- **The page is sealed.** Each built file carries a content security policy that lets only its
+  own player script run (matched by hash), allows pictures and sound only from inside the file,
+  and allows no network requests, frames or form posts. Markup that slipped into a scene could
+  not run code or send anything out.
+- **The build refuses unsafe markup.** Scripts, event handlers, frames, stylesheets and outside
+  pictures in a mock-up's `html` stop the build.
+- **The build refuses secrets.** Text that looks like an API key, token or password (often from
+  captured terminal output) stops the build; `--allow-secrets` overrides it. It cannot see
+  secrets inside a screenshot, so look at those yourself.
+
+The seal is in the file, so a person who edits the file can remove it. Treat a demo from someone
+you do not trust like any other web page from them.
+
 ## What the paces really are
 
 Gemini has no speed setting (its API accepts a `speed` number and ignores it), so each pace is a
 separate recording asked for in words, and the player shows the ratio it measured. In the intro
-demo brisk came out at about 1.2× and quick at about 1.5×, not 1.6× and 2×. Higher speeds come
+demo brisk came out at about 1.3× and quick at about 1.55×, not 1.6× and 2×. Higher speeds come
 from the speed control.
 
 ## Voice providers, December 2026

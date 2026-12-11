@@ -43,4 +43,10 @@ lit. The full format is in [reference.md](reference.md); read it before writing 
   `--provider say` for the free macOS voice. Never print or commit a key.
 - Word highlighting is estimated from the pauses in each clip unless a measured
   `<clip>.words.json` sits beside it (see reference.md). Say "estimated" if asked how exact it is.
+- Demos get shared, so keep secrets out: crop or redact keys, tokens, emails and private names
+  from terminal output and screenshots. The build stops on text that looks like a key; it cannot
+  read pictures, so check screenshots yourself. Never pass `--allow-secrets` to get past a real one.
+- The built page is sealed: only its own player script runs and it cannot reach the network.
+  Mock-up `html` is plain markup only (no scripts, event handlers, frames, stylesheets or outside
+  pictures); the build refuses anything else. Do not weaken the policy in the player.
 - One HTML file is the deliverable. Do not add outside scripts, fonts or links to it.

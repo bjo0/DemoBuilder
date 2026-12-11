@@ -60,6 +60,8 @@ of things), `db-input` (give it an `id` and `data-placeholder`), `db-btn` (add `
 `db-card`, `db-badge`, `db-hidden` (hidden until a step shows it). Sidebar rows have ids
 `side-0`..., toolbar buttons `tool-0`....
 
+The `html` is plain markup: no scripts, event handlers, frames, `<style>`, `src=` or `url()`.
+
 Steps (one step may carry several of these):
 
 - `{"click": "#save"}` moves the pointer there and clicks
