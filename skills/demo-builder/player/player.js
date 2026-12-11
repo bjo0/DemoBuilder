@@ -179,13 +179,24 @@
   const auds = D.paces.map(p => {
     const a = new Audio();
     if (p.audio) {
-      const bin = atob(p.audio), u8 = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      a.src = URL.createObjectURL(new Blob([u8], { type: p.mime }));
+      // Some viewers (in-app previews, sandboxed frames) refuse blob: media, so fall back to data:.
+      let triedData = false;
+      a.addEventListener('error', () => {
+        if (triedData) return;
+        triedData = true;
+        a.src = `data:${p.mime};base64,${p.audio}`;
+        a.load();
+        if (playing && a === auds[pace]) startAudio();
+      });
+      try {
+        const bin = atob(p.audio), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        a.src = URL.createObjectURL(new Blob([u8], { type: p.mime }));
+      } catch (_) { triedData = true; a.src = `data:${p.mime};base64,${p.audio}`; }
     }
     a.preload = 'auto';
     a.preservesPitch = true; a.webkitPreservesPitch = true; a.mozPreservesPitch = true;
-    a.addEventListener('ended', () => { if (a === auds[pace]) { playing = false; t = total(); ui(); } });
+    a.addEventListener('ended', () => { if (a === auds[pace] && mode === 'audio') { playing = false; t = total(); ui(); } });
     return a;
   });
   const total = () => D.paces[pace].total;
@@ -237,8 +248,31 @@
     if (w) seek(D.paces[pace].starts[+w.dataset.s] + D.scenes[+w.dataset.s].words[pace][+w.dataset.w][0] + 0.01);
   });
 
-  function frame() {
-    if (playing) t = auds[pace].currentTime;
+  // The audio is the clock when it plays. Where a viewer will not play it, a timer takes over
+  // so the demo still runs, silently, and a note says so.
+  let mode = 'audio', lastTick = 0, waitTimer = 0;
+  function startAudio() {
+    const a = auds[pace];
+    mode = 'wait';
+    clearTimeout(waitTimer);
+    waitTimer = setTimeout(() => { if (playing && mode === 'wait') setSilent(); }, 2000);
+    try { a.currentTime = t; } catch (_) {}
+    a.playbackRate = speed;
+    let p;
+    try { p = a.play(); } catch (_) { setSilent(); return; }
+    const ok = () => { if (!playing) { a.pause(); return; }
+      if (mode === 'timer') { try { a.currentTime = t; } catch (_) {} }
+      mode = 'audio'; document.body.classList.remove('silent'); };
+    if (p && p.then) p.then(ok, () => { if (playing) setSilent(); }); else ok();
+  }
+  function setSilent() { mode = 'timer'; document.body.classList.add('silent'); }
+  function frame(now) {
+    const dt = Math.min(1, (now - lastTick) / 1000 || 0);
+    lastTick = now;
+    if (playing) {
+      if (mode === 'audio') t = auds[pace].currentTime;
+      else if (mode === 'timer') { t += dt * speed; if (t >= total()) { t = total(); playing = false; ui(); } }
+    }
     render();
     requestAnimationFrame(frame);
   }
@@ -260,13 +294,13 @@
   function play() {
     $('#poster').classList.add('gone');
     if (t >= total() - 0.05) t = 0;
-    const a = auds[pace];
-    a.currentTime = t; a.playbackRate = speed;
-    a.play().then(() => { playing = true; ui(); }).catch(() => { playing = false; ui(); });
+    playing = true;
+    startAudio();
+    ui();
   }
-  function pause() { auds[pace].pause(); playing = false; ui(); }
+  function pause() { auds[pace].pause(); playing = false; clearTimeout(waitTimer); ui(); }
   const toggle = () => (playing ? pause() : play());
-  function seek(x) { t = Math.min(Math.max(x, 0), total()); auds[pace].currentTime = t; $('#poster').classList.add('gone'); }
+  function seek(x) { t = Math.min(Math.max(x, 0), total()); try { auds[pace].currentTime = t; } catch (_) {} $('#poster').classList.add('gone'); }
   function setSpeed(v) { speed = clampSpeed(v); auds.forEach(a => { a.playbackRate = speed; }); ui(); }
   function setPace(n) {
     if (n === pace || !D.paces[n]) return;
@@ -275,8 +309,9 @@
     auds[pace].pause();
     pace = n; cur = -1;
     t = D.paces[n].starts[i] + f * D.paces[n].durs[i];
-    auds[n].currentTime = t; auds[n].playbackRate = speed;
-    if (was) auds[n].play();
+    try { auds[n].currentTime = t; } catch (_) {}
+    auds[n].playbackRate = speed;
+    if (was) startAudio();
     ui();
   }
   D.paces.forEach((p, i) => {
@@ -328,7 +363,8 @@
     ` · speed 0.25× to 3×`;
   $('.p-play').onclick = e => { e.stopPropagation(); play(); };
   if (still) { document.body.classList.add('still'); stage.classList.add('noanim'); }
-  else if (t > 0) { $('#poster').classList.add('gone'); auds[pace].currentTime = t; }
+  else if (t > 0) { $('#poster').classList.add('gone'); try { auds[pace].currentTime = t; } catch (_) {} }
   fit(); ui();
+  if (hash.has('play') && !still) play();          // #play=1 starts at once (silently, if sound is refused)
   requestAnimationFrame(frame);
 })();
