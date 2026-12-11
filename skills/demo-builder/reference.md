@@ -23,7 +23,7 @@
 | key | meaning |
 | --- | --- |
 | `type` | `slide`, `terminal`, `app` or `screenshot` |
-| `say` | the narration, with `[[cue]]` marks: `"Press [[go]]the button."` The mark is the moment the next word is spoken. Or a list of lines, each a string or `{"text": "...", "pace": "brisk"}`, to change pace inside a scene. |
+| `say` | the narration, with `[[cue]]` marks: `"Press [[go]]the button."` The mark is the moment the next word is spoken. Or a list of lines, each a string or `{"text": "...", "pace": "brisk"}`, to change pace inside a scene; a line may also name its own `"provider"` and `"voice"`. |
 | `pace` | the pace for this scene's lines, overriding the demo's |
 | `duration` | shortest length in seconds (a scene with no `say` needs one) |
 | `class` | extra CSS classes; slides know `center` and `tight` |

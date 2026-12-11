@@ -38,7 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PLAYER = HERE.parent / "player"
 RATE = 24000                      # Gemini speech is 24 kHz, 16-bit, mono
-LEAD, GAP = 0.15, 0.30            # silence before and after each scene's narration, seconds
+LEAD, GAP = 0.15, 0.24            # silence before and after each scene's narration, seconds
 BETWEEN = 0.12                    # and between two lines of one scene
 # Gemini has no speed setting; pace is asked for in words, and the real ratio is measured after.
 PACES = {
@@ -95,7 +95,7 @@ def pcm_of(data):
 
 def post(url, body, headers):
     req = urllib.request.Request(url, data=json.dumps(body).encode(),
-                                 headers=dict({"Content-Type": "application/json"}, **headers))
+                                 headers=dict({"Content-Type": "application/json", "User-Agent": "demo.py"}, **headers))
     with urllib.request.urlopen(req, timeout=180) as resp:
         return resp.read()
 
@@ -479,18 +479,22 @@ def load(target):
         die(f"{path}: {e}")
 
 
-def segments(scene, default_pace, n):
-    """A scene's narration as [(text with cue marks, pace)]. 'say' is one string, or a list whose
-    items are strings or {"text": ..., "pace": ...}, so one scene can change pace between lines."""
+def segments(scene, default_pace, n, provider, voice):
+    """A scene's narration as [(text with cue marks, pace, provider, voice)]. 'say' is one string,
+    or a list whose items are strings or {"text", "pace", "provider", "voice"}, so one scene can
+    change pace, or even who is speaking, between lines."""
     say = scene.get("say", "")
     pace = scene.get("pace", default_pace)
     out = []
     for item in (say if isinstance(say, list) else [say]):
-        text, item_pace = (item, pace) if isinstance(item, str) else (item.get("text", ""), item.get("pace", pace))
+        item = {"text": item} if isinstance(item, str) else item
+        item_pace, who = item.get("pace", pace), item.get("provider", provider)
         if item_pace not in PACES:
             die(f"scene {n}: unknown pace {item_pace!r}; known: {sorted(PACES)}")
-        if text.strip():
-            out.append((text, item_pace))
+        if who not in PROVIDERS:
+            die(f"scene {n}: unknown voice provider {who!r}; known: {sorted(PROVIDERS)}")
+        if item.get("text", "").strip():
+            out.append((item["text"], item_pace, who, item.get("voice") or (voice if who == provider else PROVIDERS[who][1])))
     return out
 
 
@@ -533,13 +537,13 @@ def build(args):
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
         for n, scene in enumerate(scenes):
             row = []
-            for marked, pace in segments(scene, default_pace, n + 1):
+            for marked, pace, who, who_voice in segments(scene, default_pace, n + 1, provider, voice):
                 text, words, cue_words = parse_say(marked)
                 if args.no_voice:
                     seconds = sum(weight(w) for w in words) / 5.2 / DRAFT_RATIO.get(pace, 1.0)
                     job = (b"\0\0" * int(seconds * RATE), "", True)
                 else:
-                    job = pool.submit(speak, provider, text, style, pace, voice, cache)
+                    job = pool.submit(speak, who, text, style, pace, who_voice, cache)
                 row.append([words, cue_words, pace, job])
             jobs.append(row)
     fresh, rate = 0, {}
@@ -666,9 +670,9 @@ def verify(args):
     norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())      # letters only: "Demo Builder" = "DemoBuilder"
     bad = 0
     for n, scene in enumerate(spec["scenes"], 1):
-        for marked, p in segments(scene, spec.get("pace", "normal"), n):
+        for marked, p, who, who_voice in segments(scene, spec.get("pace", "normal"), n, provider, voice):
             text = parse_say(marked)[0]
-            clip = cache / f"{clip_name(provider, text, style, p, voice)}.pcm"
+            clip = cache / f"{clip_name(who, text, style, p, who_voice)}.pcm"
             if not text or not clip.exists():
                 continue
             buf = io.BytesIO()
