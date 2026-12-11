@@ -52,7 +52,7 @@
         },
         {
           "at": "out",
-          "out": "dist/intro.html  (0.7 MB, 1280x720, 8 scenes, 165 words, 59.6s)\n  pace: normal 2.7, brisk 3.4, quick 6.1 words a second\n  voice: gemini Kore, 29 new clips; word timings: estimated from pauses"
+          "out": "dist/intro.html  (0.7 MB, 1280x720, 8 scenes, 165 words, 59.7s)\n  pace: normal 2.7, brisk 3.4, quick 6.1 words a second\n  voice: gemini Kore, 29 new clips; word timings: estimated from pauses"
         },
         {
           "at": "seal",
@@ -183,12 +183,17 @@
       "class": "tight",
       "pace": "brisk",
       "say": [
-        "Gemini speaks for a penny or two a minute. [[sw]]Swap in OpenAI for about the same,",
+        "Gemini speaks for a penny or two a minute.",
+        "[[sw]]Swap in OpenAI for about the same,",
         {
           "text": "[[el]]premium ElevenLabs voices for several times more,",
           "provider": "elevenlabs"
         },
-        "[[dev]]or a free on-device voice."
+        {
+          "text": "[[dev]]or a free on-device voice.",
+          "provider": "say",
+          "voice": "Samantha"
+        }
       ],
       "kicker": "Voice providers",
       "title": "Swap the voice",
@@ -204,12 +209,12 @@
         },
         {
           "text": "ElevenLabs",
-          "note": "4–8¢ a minute · you are hearing one now · can clone your own",
+          "note": "4–8¢ a minute · speaking now · can clone your own",
           "at": "el"
         },
         {
           "text": "On-device",
-          "note": "free and private · plainer",
+          "note": "free and private · speaking now · plainer",
           "at": "dev"
         }
       ]
